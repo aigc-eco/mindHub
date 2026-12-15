@@ -1,0 +1,64 @@
+# ============================================================================
+# Source-code volume mounting overlay for docker-compose.dev.yml.
+#
+# This compose file OVERRIDES the app service to mount the project source
+# code directly into the container, enabling fast rebuild-and-restart cycles
+# without rebuilding Docker images.
+#
+# USAGE:
+#   # Build the dev-live image (one-time):
+#   docker build -f docker/Dockerfile.dev-live -t mindhub-app-dev-live:latest .
+#
+#   # Start with this overlay:
+#   docker compose -f docker-compose.dev.yml -f docker-compose.source.yml up -d app
+#
+#   # After editing code, rebuild inside the container and restart:
+#   docker compose -f docker-compose.dev.yml -f docker-compose.source.yml exec app make build-prod GO_BUILD_TAGS=anydoc
+#   docker compose -f docker-compose.dev.yml -f docker-compose.source.yml restart app
+#
+#   # Or use the shortcut script:
+#   ./docker/dev-rebuild.sh
+#
+# SOURCE MOUNTS:
+#   ./cmd             → /app/cmd           (entry points)
+#   ./internal        → /app/internal      (all Go logic including oo/)
+#   ./pkg             → /app/pkg           (shared packages)
+#   ./go.mod          → /app/go.mod        (module definition)
+#   ./go.sum          → /app/go.sum        (module checksums)
+#   ./Makefile        → /app/Makefile      (build targets)
+#   ./config          → /app/config        (built-in YAML configs)
+#
+# Files edited on the host ARE immediately visible inside the container.
+# ============================================================================
+
+services:
+  app:
+    # Override: use the Go-capable dev image instead of hehe/mindhub-app:dev
+    image: mindhub-app-dev-live:latest
+    # Build is commented out — build the image manually with:
+    #   docker build -f docker/Dockerfile.dev-live -t mindhub-app-dev-live:latest .
+    # build:
+    #   context: .
+    #   dockerfile: docker/Dockerfile.dev-live
+    container_name: MindHub-app
+    volumes:
+      # ---- Runtime data (same as base compose) ----
+      - data-files:/data/files
+      - docreader-tmp:/tmp/docreader:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      # ---- Source code mounts (overwrite built-in copies) ----
+      - ./cmd:/app/cmd:ro
+      - ./internal:/app/internal:ro
+      - ./pkg:/app/pkg:ro
+      - ./go.mod:/app/go.mod:ro
+      - ./go.sum:/app/go.sum:ro
+      - ./Makefile:/app/Makefile:ro
+      # ---- Config (same as base compose) ----
+      - ./config/config.yaml:/app/config/config.yaml
+      # ---- Go build cache (persisted across restarts) ----
+      - go-build-cache:/root/.cache/go-build
+      - go-mod-cache:/go/pkg/mod
+
+volumes:
+  go-build-cache:
+  go-mod-cache:

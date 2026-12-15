@@ -1,0 +1,7 @@
+interface:
+  display_name: "Deep Research"
+  short_description: "WeKnora multi-source cited research (web_search + web_fetch, local_browser fallback)"
+  brand_color: "#0D9488"
+  default_prompt: "Use $deep-research: search with web_search, deep-read with web_fetch first, local_browser only if fetch fails."
+policy:
+  allow_implicit_invocation: true

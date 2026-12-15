@@ -1,0 +1,41 @@
+# ============================================================================
+# Development-only incremental build for MindHub backend.
+#
+# ONE-TIME SETUP:
+#   docker build --target builder -t mindhub-dev-base:latest -f docker/Dockerfile.app .
+#
+# THEN EVERY CODE CHANGE:
+#   docker build -f docker/Dockerfile.dev -t hehe/mindhub-app:dev .
+#   docker compose stop app && docker compose up -d app  # (needs image override)
+# ============================================================================
+
+# Stage 1: incremental Go build from cached builder base.
+# mindhub-dev-base has Go 1.26 + all downloaded modules + Rust toolchain.
+FROM mindhub-dev-base:latest AS dev-builder
+
+# Only copy changed sources — go.mod / go.sum unchanged means module
+# download cache is still valid (seconds saved per build).
+COPY . .
+
+# Rebuild just the binary. Layer cache for this RUN misses every time
+# because COPY . . changed, but the Go build cache (mounted at
+# /root/.cache/go-build) is reused when building inside Docker with
+# --mount=type=cache.
+ARG VERSION_ARG=dev
+ARG COMMIT_ID_ARG=unknown
+ARG BUILD_TIME_ARG=unknown
+ARG GO_VERSION_ARG=unknown
+ENV VERSION=${VERSION_ARG}
+ENV COMMIT_ID=${COMMIT_ID_ARG}
+ENV BUILD_TIME=${BUILD_TIME_ARG}
+ENV GO_VERSION=${GO_VERSION_ARG}
+
+# BuildKit cache mounts: keep /go/pkg/mod warm across builds (base image alone
+# may not hold the full module tree). First fill is slow; later builds are fast.
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    make build-prod GO_BUILD_TAGS=anydoc
+
+# Stage 2: overlay the new binary onto the existing runtime image.
+FROM hehe/mindhub-app:latest
+COPY --from=dev-builder /app/MindHub .

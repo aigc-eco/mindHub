@@ -1,0 +1,29 @@
+/**
+ * Search and write hit count + first-hit page hints into a sidecar text file.
+ * Placeholders: {{INPUT_URL}} {{OUTPUT_NAME}} {{SEARCH_JSON}} {{MATCH_CASE}}
+ *
+ * Note: Builder has no separate "report JSON" channel; host should prefer
+ * live-editor oo_get_selection when the doc is open in chat.
+ */
+builder.OpenFile("{{INPUT_URL}}");
+var doc = Api.GetDocument();
+var search = doc.Search({{SEARCH_JSON}}, {{MATCH_CASE}});
+var lines = [];
+lines.push("count=" + (search ? search.length : 0));
+if (search && search.length) {
+  for (var i = 0; i < search.length; i++) {
+    var r = search[i];
+    var page = "";
+    try {
+      if (r.GetStartPage) page = String(r.GetStartPage());
+    } catch (e) {}
+    lines.push("hit=" + i + " page=" + page);
+  }
+}
+// Keep original file; emit a tiny companion doc with the report as paragraph text.
+builder.CreateFile("docx");
+var report = Api.GetDocument();
+var p = report.GetElement(0);
+p.AddText(lines.join("\n"));
+builder.SaveFile("docx", "{{OUTPUT_NAME}}");
+builder.CloseFile();

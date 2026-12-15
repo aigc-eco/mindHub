@@ -1,0 +1,31 @@
+{
+  "name": "WeKnora AI Bridge",
+  "nameLocale": {
+    "zh-CN": "WeKnora AI 联动",
+    "en": "WeKnora AI Bridge"
+  },
+  "guid": "asc.{7E8F9A0B-1C2D-4E5F-A6B7-C8D9E0F1A2B3}",
+  "version": "1.2.0",
+  "variations": [
+    {
+      "description": "Selection toolbar bridge + AI write-back for WeKnora chat",
+      "descriptionLocale": {
+        "zh-CN": "划词工具栏联动，并将 AI 结果回写到文档",
+        "en": "Selection toolbar bridge and AI write-back"
+      },
+      "url": "index.html",
+      "icons": [],
+      "icons2": [],
+      "isViewer": false,
+      "EditorsSupport": ["word", "cell", "slide"],
+      "isVisual": false,
+      "isModal": false,
+      "isInsideMode": false,
+      "initDataType": "none",
+      "initData": "",
+      "isSystem": true,
+      "buttons": [],
+      "events": ["onTargetPositionChanged", "onContextMenuShow"]
+    }
+  ]
+}

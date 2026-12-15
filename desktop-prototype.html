@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1440, initial-scale=1.0">
+<title>WeKnora Desktop — AI 知识协作平台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg-deep:#090d14;--bg-panel:#111620;--bg-surface:#191f2c;--bg-hover:#222940;--bg-active:#2a334a;
+  --border-a:#1e2538;--border-b:#303a54;
+  --text-dim:#5e6988;--text-body:#9ba5c0;--text-hi:#dce3f2;
+  --blue:#4c8dff;--blue-soft:rgba(76,141,255,0.18);--amber:#f0a040;--green:#4bd48b;
+}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:var(--bg-deep);color:var(--text-body);height:100vh;overflow:hidden;
+  user-select:none;-webkit-font-smoothing:antialiased;
+}
+
+/* ========== Main container ========== */
+.app{display:flex;flex-direction:column;height:100vh;background:var(--bg-deep)}
+.app-body{flex:1;display:flex;overflow:hidden;min-height:0}
+
+/* ========== Left Panel ========== */
+.panel-left{display:flex;flex-direction:column;background:var(--bg-panel);min-width:280px}
+.panel-left .toolbar{height:48px;display:flex;align-items:center;padding:0 16px;gap:12px;border-bottom:1px solid var(--border-a);flex-shrink:0}
+.panel-left .toolbar .logo{font-size:15px;font-weight:700;color:var(--text-hi)}
+.panel-left .chat-area{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.panel-left .chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel-left .chat-input-wrap{padding:12px 16px;border-top:1px solid var(--border-a);flex-shrink:0}
+.panel-left .chat-input-box{background:var(--bg-surface);border:1px solid var(--border-b);border-radius:8px;overflow:hidden;transition:border .15s}
+.panel-left .chat-input-box:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft)}
+
+/* Ref chip inside input */
+.ref-chip{display:none;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--border-a);background:rgba(76,141,255,.04);font-size:11px;color:var(--text-dim)}
+.ref-chip.show{display:flex}
+.ref-chip .chip-text{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ref-chip .chip-text b{color:var(--text-hi);font-weight:500}
+.ref-chip .chip-close{width:16px;height:16px;border-radius:3px;border:none;background:transparent;color:var(--text-dim);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center}
+.ref-chip .chip-close:hover{background:rgba(255,255,255,.06);color:var(--text-hi)}
+.input-row{display:flex;align-items:center;padding:6px 6px 6px 12px;gap:6px}
+.input-row input{flex:1;background:none;border:none;outline:none;color:var(--text-hi);font-size:13px;font-family:inherit}
+.input-row input::placeholder{color:var(--text-dim)}
+.btn-send{width:28px;height:28px;border-radius:6px;background:var(--blue);border:none;color:#fff;font-size:14px;cursor:pointer;flex-shrink:0}
+.btn-send:hover{background:#5d99ff}
+
+/* Chat messages */
+.msg{display:flex;gap:8px;max-width:92%;animation:fadeIn .3s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg.ai{align-self:flex-start}
+.msg-av{width:26px;height:26px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px}
+.msg-av.ai{background:var(--blue-soft);border:1px solid rgba(76,141,255,.2)}
+.msg-av.user{background:rgba(240,160,64,.1);border:1px solid rgba(240,160,64,.2)}
+.msg-bub{padding:8px 12px;border-radius:8px;font-size:12px;line-height:1.55;color:var(--text-body);user-select:text;-webkit-user-select:text}
+.msg.ai .msg-bub{background:var(--bg-surface);border:1px solid var(--border-a);border-top-left-radius:3px}
+.msg.user .msg-bub{background:rgba(76,141,255,.1);border:1px solid rgba(76,141,255,.15);border-top-right-radius:3px;color:var(--text-hi)}
+.thinking{padding:6px 12px;display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-dim)}
+.thinking span{width:4px;height:4px;border-radius:50%;background:var(--blue);animation:dot 1.4s infinite}
+.thinking span:nth-child(2){animation-delay:.2s}
+.thinking span:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:scale(.8)}30%{opacity:1;transform:scale(1.2)}}
+
+/* ========== Splitter ========== */
+.splitter{width:4px;background:var(--border-a);cursor:col-resize;flex-shrink:0;transition:background .15s;position:relative}
+.splitter:hover,.splitter.active{background:var(--blue)}
+.splitter::after{content:'';position:absolute;inset:-4px -3px}
+
+/* ========== Right Panel: OnlyOffice JS API ========== */
+.panel-right{flex:1;display:flex;flex-direction:column;background:#e5e5e5;overflow:hidden;min-width:200px}
+.panel-right .oo-toolbar{height:44px;background:#fff;border-bottom:1px solid #ddd;display:flex;align-items:center;padding:0 12px;gap:16px;flex-shrink:0;font-size:11px;color:#666}
+.panel-right .oo-toolbar .file-name{font-weight:600;color:#222}
+.panel-right .oo-editor-wrap{flex:1;margin:4px;background:#fff;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.04);overflow:hidden;position:relative}
+.panel-right .oo-editor-wrap #ooEditor{width:100%;height:100%}
+/* OnlyOffice internal iframe fills the placeholder */
+#ooEditor iframe{width:100%!important;height:100%!important;border:none!important}
+
+/* Loading placeholder */
+.oo-loader{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f9f9fb;z-index:1;transition:opacity .4s}
+.oo-loader.done{opacity:0;pointer-events:none}
+.oo-loader .spinner{width:32px;height:32px;border:3px solid #ddd;border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.oo-loader .txt{font-size:11px;color:#999;margin-top:8px}
+
+/* Tab buttons */
+.tab-btn{height:44px;padding:0 16px;border:none;background:transparent;color:#999;font-size:12px;cursor:pointer;font-family:inherit;border-bottom:2px solid transparent;transition:all .15s}
+.tab-btn:hover{color:#444}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+/* Tab panels */
+.tab-panel{display:none}
+.tab-panel.show{display:flex}
+
+/* ========== Selection Toolbar ========== */
+.sel-bar{position:fixed;z-index:999;background:var(--bg-panel);border:1px solid var(--border-b);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.6);padding:4px;display:flex;gap:2px;opacity:0;pointer-events:none;transform:translateY(4px);transition:.15s ease-out}
+.sel-bar.show{opacity:1;pointer-events:all;transform:translateY(0)}
+.sel-btn{padding:6px 10px;border-radius:6px;border:none;background:transparent;color:var(--text-body);font-size:11px;cursor:pointer;font-family:inherit;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.sel-btn:hover{background:var(--bg-hover);color:var(--text-hi)}
+.sel-btn.prim{color:var(--blue)}
+.sel-btn.warn{color:var(--amber)}
+.sel-sp{width:1px;background:var(--border-a);margin:3px 2px}
+
+/* ========== Quick Panel ========== */
+.qp-overlay{position:fixed;inset:0;z-index:900;background:rgba(3,6,13,.5);display:flex;align-items:flex-start;justify-content:center;padding-top:18vh;opacity:0;pointer-events:none;transition:.2s}
+.qp-overlay.show{opacity:1;pointer-events:all}
+.qp-panel{width:500px;background:var(--bg-panel);border:1px solid var(--border-b);border-radius:12px;box-shadow:0 8px 48px rgba(0,0,0,.6);overflow:hidden;transform:translateY(-10px)scale(.97);transition:.25s ease-out}
+.qp-overlay.show .qp-panel{transform:translateY(0)scale(1)}
+.qp-in{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.qp-in input{flex:1;background:none;border:none;outline:none;font-size:14px;color:var(--text-hi);font-family:inherit}
+.qp-in input::placeholder{color:var(--text-dim)}
+.qp-hint{font-size:9px;color:var(--text-dim);padding:3px 7px;background:var(--bg-hover);border-radius:3px;white-space:nowrap}
+
+/* ========== Taskbar ========== */
+.taskbar{height:40px;background:rgba(13,17,26,.92);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-top:1px solid var(--border-a);display:flex;align-items:center;padding:0 8px;gap:4px;flex-shrink:0;z-index:100}
+.taskbar .info{font-size:10px;color:var(--text-dim);margin-left:auto;display:flex;align-items:center;gap:8px}
+.taskbar .info .dot{width:5px;height:5px;border-radius:50%;background:var(--green)}
+.taskbar .badge{font-size:9px;padding:3px 8px;border-radius:4px;background:var(--blue-soft);color:var(--blue);font-weight:700}
+
+/* ========== Toast ========== */
+.toast{position:fixed;top:16px;right:16px;z-index:2000;background:var(--bg-panel);border:1px solid var(--border-b);border-radius:8px;padding:10px 14px;box-shadow:0 4px 16px rgba(0,0,0,.5);font-size:12px;display:flex;align-items:center;gap:8px;opacity:0;pointer-events:none;transform:translateX(12px);transition:.25s ease-out}
+.toast.show{opacity:1;pointer-events:all;transform:translateX(0)}
+.hk-hint{position:fixed;bottom:55px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--text-dim);z-index:50;background:rgba(13,17,26,.9);padding:4px 14px;border-radius:12px;border:1px solid var(--border-a)}
+
+.scrollbar{scrollbar-width:thin;scrollbar-color:var(--border-b) transparent}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ========== Body ========== -->
+  <div class="app-body" id="appBody">
+    <!-- Left: WeKnora -->
+    <div class="panel-left" id="panelLeft" style="width:420px">
+      <div class="toolbar">
+        <span class="logo">🧠 WeKnora</span>
+        <span style="font-size:10px;color:var(--text-dim);margin-left:auto">AI 知识助手</span>
+      </div>
+      <div class="chat-area">
+        <div class="chat-msgs scrollbar" id="chatMsgs">
+          <div class="msg ai">
+            <div class="msg-av ai">🤖</div>
+            <div class="msg-bub">你好！我是 AI 知识助手。可以在右侧编辑器中查看文档，选中文字后使用划词工具栏。</div>
+          </div>
+        </div>
+        <div class="chat-input-wrap">
+          <div class="chat-input-box">
+            <div class="ref-chip" id="refChip">
+              <span class="chip-text" id="refChipText"></span>
+              <button class="chip-close" onclick="clearRefChip()">✕</button>
+            </div>
+            <div class="input-row">
+              <input type="text" placeholder="向 WeKnora 提问…" id="chatInp" onkeydown="if(event.key==='Enter')sendMsg()">
+              <button class="btn-send" onclick="sendMsg()">↑</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Splitter -->
+    <div class="splitter" id="splitter" onmousedown="splitDragStart(event)"></div>
+
+    <!-- Right: Tabbed Panel (OnlyOffice + MinIO) -->
+    <div class="panel-right">
+      <div class="oo-toolbar" style="gap:0">
+        <button class="tab-btn active" id="tabOO" onclick="switchTab('oo')">📄 文档编辑</button>
+        <button class="tab-btn" id="tabMinIO" onclick="switchTab('minio')">🗄️ 文件管理</button>
+        <span style="margin-left:auto;font-size:10px;color:var(--green)" id="tabStatus">● OnlyOffice 已连接</span>
+      </div>
+      <!-- Document selector for OO config -->
+      <div style="padding:8px 12px;background:#fff;border-bottom:1px solid #ddd;display:flex;gap:8px;align-items:center;font-size:11px;color:#666">
+        <span>文档路径:</span>
+        <input id="docPath" value="local://10001/knowledge/sample.docx" style="flex:1;border:1px solid #ddd;border-radius:4px;padding:4px 6px;font-size:11px;font-family:monospace;background:#f9f9fb">
+        <span>会话ID:</span>
+        <input id="sessionId" value="demo-session-001" style="width:140px;border:1px solid #ddd;border-radius:4px;padding:4px 6px;font-size:11px;font-family:monospace;background:#f9f9fb">
+        <button onclick="fetchOOConfig()" style="padding:4px 12px;background:var(--blue);color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;font-family:inherit">获取配置</button>
+      </div>
+      <!-- OnlyOffice Tab -->
+      <div class="oo-editor-wrap tab-panel show" id="panelOO">
+        <div class="oo-loader" id="ooLoader"><div class="spinner"></div><div class="txt">正在加载编辑器…</div></div>
+        <div id="ooEditor"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Selection Toolbar -->
+  <div class="sel-bar" id="selBar">
+    <button class="sel-btn prim" onclick="selAction('ask')">🔍 AI 搜索</button>
+    <button class="sel-btn prim" onclick="selAction('explain')">💡 解释</button>
+    <span class="sel-sp"></span>
+    <button class="sel-btn warn" onclick="selAction('rewrite')">✏️ 润色</button>
+    <span class="sel-sp"></span>
+    <button class="sel-btn" onclick="selAction('extend')">📝 扩写</button>
+    <button class="sel-btn" onclick="selAction('translate')">🌐 翻译</button>
+  </div>
+
+  <!-- Quick Panel -->
+  <div class="qp-overlay" id="qpOverlay">
+    <div class="qp-panel">
+      <div class="qp-in">
+        <span style="font-size:18px">🔍</span>
+        <input type="text" placeholder="搜索知识库或向 AI 提问…" id="qpInput" onkeydown="if(event.key==='Escape')qpToggle();if(event.key==='Enter')qpSearch()">
+        <span class="qp-hint">Esc 关闭</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Hotkey hint -->
+  <div class="hk-hint" id="hkHint">Alt+Space 唤起AI · 选中文字触发划词工具栏</div>
+
+  <!-- Taskbar -->
+  <div class="taskbar">
+    <span class="badge">AI NATIVE</span>
+    <div class="info"><span class="dot"></span> OnlyOffice 已连接 · WeKnora 已连接 · OO 模块已加载</div>
+    <span style="font-size:10px;color:var(--text-dim);margin-left:12px" id="tbTime"></span>
+  </div>
+</div>
+
+<!-- OnlyOffice JS API SDK -->
+<script src="http://localhost:8088/web-apps/apps/api/documents/api.js"></script>
+
+<script>
+// ========== Clock ==========
+(function t(){const n=new Date();document.getElementById('tbTime').textContent=n.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});setTimeout(t,30000)})();
+
+// ========== Splitter dragging ==========
+const splitter=document.getElementById('splitter'),panelLeft=document.getElementById('panelLeft'),appBody=document.getElementById('appBody');
+let splitDrag=false,sx,sw;
+
+function splitDragStart(e){
+  splitDrag=true;sx=e.clientX;sw=panelLeft.offsetWidth;
+  splitter.classList.add('active');
+  document.body.style.userSelect='none';
+  document.body.style.cursor='col-resize';
+  e.preventDefault();
+}
+document.addEventListener('mousemove',function(e){
+  if(!splitDrag)return;
+  const w=Math.max(280,Math.min(sw+e.clientX-sx,appBody.offsetWidth-300));
+  panelLeft.style.width=w+'px';
+});
+document.addEventListener('mouseup',function(){
+  if(splitDrag){splitDrag=false;splitter.classList.remove('active');document.body.style.cursor='';}
+});
+
+// ========== OnlyOffice JS API Init ==========
+let ooEditor = null;
+let ooGrantToken = '';
+
+// WeKnora backend base URL (change to match your setup)
+const API_BASE = window.location.origin || 'http://localhost:8080';
+
+/**
+ * Fetch OnlyOffice editor config from WeKnora API.
+ * POST /api/v1/sessions/:id/oo/config
+ */
+async function fetchOOConfig(){
+  const docPath = document.getElementById('docPath').value.trim();
+  const sessionId = document.getElementById('sessionId').value.trim();
+  if (!docPath || !sessionId) {
+    showToast('⚠️', '请输入文档路径和会话ID');
+    return;
+  }
+
+  const fileName = docPath.split('/').pop() || 'document.docx';
+  const ext = fileName.split('.').pop() || 'docx';
+
+  const reqBody = {
+    file_path: docPath,
+    file_name: fileName,
+    file_ext: ext,
+    mode: 'edit',
+    user_id: 'user-001',
+    user_name: '张三',
+    lang: 'zh-CN'
+  };
+
+  console.log('[OO] Fetching config from API:', API_BASE+'/api/v1/sessions/'+sessionId+'/oo/config');
+  console.log('[OO] Request body:', reqBody);
+
+  try {
+    const resp = await fetch(API_BASE+'/api/v1/sessions/'+sessionId+'/oo/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(reqBody)
+    });
+
+    if (!resp.ok) {
+      const errText = await resp.text();
+      console.error('[OO] API error:', resp.status, errText);
+      // Fall back to demo config when API is not available
+      console.warn('[OO] Falling back to demo config');
+      useDemoConfig(fileName, ext);
+      return;
+    }
+
+    const config = await resp.json();
+    console.log('[OO] Config received:', config);
+    ooGrantToken = extractGrantToken(config);
+    showToast('✅', '配置获取成功，正在加载编辑器…');
+    initEditor(config);
+  } catch(err) {
+    console.error('[OO] Fetch config failed:', err.message);
+    console.warn('[OO] Falling back to demo config (API unreachable)');
+    useDemoConfig(fileName, ext);
+  }
+}
+
+/** Extract grant token from document.url (format: /r/{token}) */
+function extractGrantToken(config) {
+  if (config?.document?.url) {
+    const parts = config.document.url.split('/');
+    return parts[parts.length - 1];
+  }
+  return '';
+}
+
+/**
+ * Fallback: build a demo config when the API is not reachable.
+ * Uses the WeKnora resource grant URL pattern (/r/{demo-token}).
+ */
+function useDemoConfig(fileName, ext) {
+  ooGrantToken = 'demo-token-' + Date.now();
+  const config = {
+    document: {
+      fileType: ext,
+      key: 'demo-' + Date.now(),
+      title: fileName,
+      url: '/r/' + ooGrantToken,
+      permissions: { edit: true, comment: true, review: true, print: true, download: true }
+    },
+    documentType: (ext==='xlsx'||ext==='xls')?'cell':(ext==='pptx'||ext==='ppt')?'slide':'word',
+    editorConfig: {
+      mode: 'edit',
+      lang: 'zh-CN',
+      user: { id: 'user-001', name: '张三' },
+      callbackUrl: '/api/v1/oo/callback?token=' + ooGrantToken,
+      customization: { compactHeader: true, toolbarNoTabs: false }
+    },
+    events: buildEvents()
+  };
+  showToast('⚠️', '使用演示模式（API 不可达）');
+  initEditor(config);
+}
+
+/** Build the OnlyOffice event handlers. */
+function buildEvents() {
+  return {
+    onAppReady: function() {
+      console.log('[OO] App ready');
+    },
+    onDocumentReady: function() {
+      document.getElementById('ooLoader').classList.add('done');
+      console.log('[OO] Editor ready');
+      showToast('✅', '编辑器已就绪');
+    },
+    onRequestSaveAs: function(event) {
+      console.log('[OO] RequestSaveAs:', event);
+    },
+    onDownloadAs: function(event) {
+      console.log('[OO] DownloadAs:', event);
+    },
+    onError: function(err) {
+      console.error('[OO] Error:', err);
+      document.getElementById('ooLoader').innerHTML =
+        '<div style="color:#e55;font-size:13px">编辑器加载失败</div>' +
+        '<div style="font-size:11px;color:#999;margin-top:4px">' + (err?.message || JSON.stringify(err)) + '</div>';
+    }
+  };
+}
+
+/** Initialize the OnlyOffice DocEditor with config. */
+function initEditor(config) {
+  const el = document.getElementById('ooEditor');
+  if (!el) return;
+
+  if (typeof DocsAPI === 'undefined') {
+    setTimeout(function(){ initEditor(config) }, 400);
+    return;
+  }
+
+  // Attach events to config
+  config.events = buildEvents();
+  config.width = '100%';
+  config.height = '100%';
+  config.type = 'desktop';
+
+  // Reset loader state
+  const loader = document.getElementById('ooLoader');
+  loader.classList.remove('done');
+  loader.innerHTML = '<div class="spinner"></div><div class="txt">正在初始化编辑器…</div>';
+
+  try {
+    console.log('[OO] Initializing DocEditor with key:', config.document?.key);
+    ooEditor = new DocsAPI.DocEditor('ooEditor', config);
+  } catch(e) {
+    console.error('[OO] Init failed:', e);
+    loader.innerHTML = '<div style="color:#e55;font-size:13px">初始化失败</div>' +
+      '<div style="font-size:11px;color:#999;margin-top:4px">' + e.message + '</div>';
+  }
+}
+
+// ========== Auto-init ==========
+// Try to load OnlyOffice with demo config on page load.
+// Click "获取配置" button to fetch real config from API.
+(function autoInit() {
+  if (typeof DocsAPI !== 'undefined') {
+    useDemoConfig('Q3产品路线图_v2.3.docx', 'docx');
+  } else {
+    // Wait for api.js to load
+    var checkCount = 0;
+    var checkInterval = setInterval(function() {
+      checkCount++;
+      if (typeof DocsAPI !== 'undefined') {
+        clearInterval(checkInterval);
+        useDemoConfig('Q3产品路线图_v2.3.docx', 'docx');
+      } else if (checkCount > 30) {
+        clearInterval(checkInterval);
+        console.warn('[OO] OnlyOffice API script not loaded after 15s');
+        document.getElementById('ooLoader').innerHTML =
+          '<div style="color:#e55;font-size:13px">OnlyOffice API 加载失败</div>' +
+          '<div style="font-size:11px;color:#999;margin-top:4px">请检查 OnlyOffice 服务是否启动（localhost:8088）</div>';
+      }
+    }, 500);
+  }
+})();
+
+// ========== Right panel tab switching ==========
+function switchTab(tab){
+  if (tab === 'minio') {
+    showToast('📁', '文件管理请使用 WeKnora 知识库管理界面');
+    return;
+  }
+  const tabs = { oo:{btn:'tabOO',panel:'panelOO'} };
+  Object.values(tabs).forEach(function(t){ document.getElementById(t.btn).classList.remove('active'); document.getElementById(t.panel).classList.remove('show'); });
+  document.getElementById(tabs[tab].btn).classList.add('active');
+  document.getElementById(tabs[tab].panel).classList.add('show');
+}
+
+// ========== Selection toolbar ==========
+let selText='',selActionType=null;
+document.addEventListener('mouseup',function(){
+  setTimeout(function(){
+    const sel=window.getSelection(),txt=sel.toString().trim();
+    const bar=document.getElementById('selBar');
+    if(txt.length>0&&txt.length<600){
+      selText=txt;
+      const r=sel.getRangeAt(0).getBoundingClientRect();
+      let top=r.top-48;if(top<8)top=r.bottom+8;
+      bar.style.left=Math.max(10,r.left+r.width/2)+'px';
+      bar.style.top=top+'px';
+      bar.style.transform='translate(-50%,0)';
+      bar.classList.add('show');
+    }else{
+      if(!document.querySelector('.sel-btn:hover'))bar.classList.remove('show');
+    }
+  },10);
+});
+document.addEventListener('mousedown',function(e){
+  if(!e.target.closest('.sel-bar'))document.getElementById('selBar').classList.remove('show');
+});
+
+// ========== Reference chip ==========
+function showRefChip(action,text){
+  const labels={ask:'AI 搜索',explain:'解释',rewrite:'AI 润色改写',extend:'扩写',translate:'翻译'};
+  const preview=text.length>80?text.substring(0,80)+'…':text;
+  document.getElementById('refChipText').innerHTML='<b>'+labels[action]+'</b> · 「'+preview+'」';
+  document.getElementById('refChip').classList.add('show');
+}
+function clearRefChip(){
+  document.getElementById('refChip').classList.remove('show');
+  selActionType=null;selText='';
+}
+
+function selAction(action){
+  document.getElementById('selBar').classList.remove('show');
+  showRefChip(action,selText);
+  selActionType=action;
+  document.getElementById('chatInp').focus();
+  const labels={ask:'AI 搜索',explain:'解释',rewrite:'润色',extend:'扩写',translate:'翻译'};
+  showToast('📋','已选中 '+selText.length+' 字，可补充要求后发送（'+labels[action]+'）');
+}
+
+// ========== Send message ==========
+function sendMsg(){
+  const inp=document.getElementById('chatInp'),userReq=inp.value.trim();
+  const action=selActionType,text=selText;
+  if(!userReq&&!action)return;
+  inp.value='';clearRefChip();
+
+  const labels={ask:'AI 搜索',explain:'解释',rewrite:'AI 润色改写',extend:'扩写',translate:'翻译'};
+
+  let display='';
+  if(action){
+    display='<div style="margin-bottom:6px;padding:6px 8px;background:rgba(240,160,64,.06);border-left:2px solid var(--amber);border-radius:3px;font-size:10px;color:var(--text-dim)">📎 '+labels[action]+' · '+text.length+'字<br><span style="color:var(--text-body)">「'+text.substring(0,60)+(text.length>60?'…':'')+'」</span></div>'+userReq;
+  }else{display=userReq;}
+  addMsg('user',display);
+
+  if(action==='rewrite'){
+    showThinking('AI 正在润色…');
+    setTimeout(function(){removeThinking();addMsg('ai','已润色完成。改动已在 OnlyOffice 编辑器中高亮标注。<br><span style="font-size:10px;color:var(--text-dim)">（侧边栏可查看改动 diff）</span>');showToast('✅','AI 已润色选中文字');},1200);return;
+  }
+  if(action==='extend'){
+    showThinking('AI 正在扩写…');
+    setTimeout(function(){removeThinking();addMsg('ai','扩写如下：<br><br>'+text+'具体来说，该方案将通过模块化架构设计实现核心能力的渐进式交付。第一阶段完成基础框架搭建和关键路径验证，第二阶段扩展至全场景覆盖。');},1500);return;
+  }
+  if(action==='translate'){
+    showThinking('AI 正在翻译…');
+    setTimeout(function(){removeThinking();addMsg('ai','翻译结果：<br><br>"'+text.substring(0,100)+'"<br><br>→ <b>A comprehensive implementation plan will be delivered through modular architecture design...</b><br><br><span style="font-size:10px;color:var(--text-dim)">(演示翻译)</span>');},1500);return;
+  }
+  showThinking('检索知识库中…');
+  setTimeout(function(){removeThinking();addMsg('ai','已检索知识库，找到 <b>3 篇相关文档</b>：<br><br>• Q3产品路线图_v2.3.docx（相关度 94%）<br>• AI模块技术方案_v1.2.docx（相关度 87%）<br>• 桌面客户端架构设计.docx（相关度 76%）');},1200);
+}
+
+// ========== Chat helpers ==========
+function addMsg(role,html){
+  const msgs=document.getElementById('chatMsgs'),d=document.createElement('div');
+  d.className='msg '+role;
+  d.innerHTML='<div class="msg-av '+role+'">'+(role==='ai'?'🤖':'👤')+'</div><div class="msg-bub">'+html+'</div>';
+  msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;
+}
+function showThinking(text){
+  const msgs=document.getElementById('chatMsgs'),d=document.createElement('div');
+  d.className='thinking';d.id='thinkTmp';d.innerHTML='<span></span><span></span><span></span> '+text;
+  msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;
+}
+function removeThinking(){const e=document.getElementById('thinkTmp');if(e)e.remove()}
+function showToast(i,m){
+  const t=document.getElementById('toast');t.innerHTML='<span>'+i+'</span> '+m;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show')},2200);
+}
+
+// ========== Quick Panel ==========
+let qpOpen=false;
+function qpToggle(){
+  qpOpen=!qpOpen;const o=document.getElementById('qpOverlay');
+  if(qpOpen){o.classList.add('show');setTimeout(function(){document.getElementById('qpInput').focus()},150)}
+  else o.classList.remove('show');
+}
+function qpSearch(){
+  const q=document.getElementById('qpInput').value.trim();if(!q)return;
+  qpToggle();addMsg('user',q);
+  showThinking('检索中…');
+  setTimeout(function(){removeThinking();addMsg('ai','已检索到相关文档。AI 知识管理、桌面客户端、OnlyOffice 集成等模块均有覆盖。')},1000);
+}
+document.getElementById('qpOverlay').addEventListener('click',function(e){if(e.target===this)qpToggle()});
+
+// ========== Keyboard ==========
+document.addEventListener('keydown',function(e){
+  if(e.altKey&&e.code==='Space'){e.preventDefault();qpToggle();return}
+  if(e.key==='Escape'&&qpOpen){qpToggle();return}
+});
+
+// ========== Init ==========
+setTimeout(function(){document.getElementById('hkHint').style.opacity='0'},12000);
+console.log('🧠 WeKnora + OnlyOffice Desktop Prototype (JS API mode) Ready');
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+# OnlyOffice overlay — keep upstream docker-compose.yml untouched.
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d
+# Dev infra (host-run app/frontend) + Document Server:
+#   docker compose -f docker-compose.dev.yml -f docker-compose.onlyoffice.yml up -d
+
+services:
+  frontend:
+    environment:
+      # >>> mindhub-oo
+      - ONLYOFFICE_HOST=${ONLYOFFICE_HOST:-onlyoffice}
+      # <<< mindhub-oo
+
+  app:
+    environment:
+      # >>> mindhub-oo
+      - WEKNORA_INTERNAL_URL=${WEKNORA_INTERNAL_URL:-http://app:8080}
+      - ONLYOFFICE_INTERNAL_URL=${ONLYOFFICE_INTERNAL_URL:-http://onlyoffice}
+      # <<< mindhub-oo
+
+  onlyoffice:
+    # Drop Traditional-named WenQuanYi; load host fonts from deploy/onlyoffice/fonts-bin.
+    # No image rebuild: drop .ttf/.otf/.ttc into fonts-bin → recreate container.
+    entrypoint: ["/bin/bash", "/mindhub/onlyoffice-entrypoint.sh"]
+    environment:
+      # Force AllFonts.js rebuild so newly mounted fonts show up (default is true,
+      # set explicitly so a stale env cannot skip regeneration).
+      - GENERATE_FONTS=true
+    volumes:
+      # Official OO custom-fonts input (allfontsgen --input=…/Data/custom-fonts).
+      # Prefer this over /usr/share/fonts: base compose already replaces that path
+      # with a named volume, and custom-fonts is what Document Server documents.
+      - ./deploy/onlyoffice/fonts-bin:/var/www/onlyoffice/Data/custom-fonts/mindhub:ro
+      # Also expose under system fonts (--use-system=true picks these up too).
+      - ./deploy/onlyoffice/fonts-bin:/usr/share/fonts/truetype/mindhub-zh:ro
+      - ./deploy/onlyoffice/docker-entrypoint.sh:/mindhub/onlyoffice-entrypoint.sh:ro
+      # autoAssembly only — NEVER mount over local.json (entrypoint writes JWT there).
+      - ./deploy/onlyoffice/local-production-linux.json:/etc/onlyoffice/documentserver/local-production-linux.json:ro
+    # Dual-homed: MindHub-network for app/nginx; MindHub-sandbox-oo for Agent sandboxes.
+    networks:
+      MindHub-network:
+      MindHub-sandbox-oo:
+        aliases:
+          - onlyoffice
+
+networks:
+  # Fixed name so docker sandbox backend can NetworkConnect by constant.
+  MindHub-sandbox-oo:
+    name: MindHub-sandbox-oo
+    driver: bridge

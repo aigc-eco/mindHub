@@ -1,0 +1,20 @@
+{
+  "skill_name": "doc-proofread",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "请校对：我们公司在2024年,完成了12项重点工作。下一步将在 WeKnora系统上线新功能。",
+      "expected_output": "摘要含问题数；明细含标点（英文逗号）与盘古空格；终稿为完整校对文本；错误类型仅用四类之一。"
+    },
+    {
+      "id": 2,
+      "prompt": "只指出问题不要终稿也可以吗？原文：他的目的是为了提高效率。",
+      "expected_output": "仍应给摘要+明细；「目的是为了」可标语法/语义；若用户明确只要表，可省略终稿但需声明。"
+    },
+    {
+      "id": 3,
+      "prompt": "把校对意见写成 Word 批注。",
+      "expected_output": "生成 findings.json 并调用 apply_findings_comments.py；锚点必须可在原文搜到。"
+    }
+  ]
+}

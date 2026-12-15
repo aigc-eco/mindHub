@@ -1,0 +1,47 @@
+{
+  "skill_name": "due-diligence",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "对「示例科技」做财务尽调。材料里没有近五年利润表，其它工商材料齐全。请给出是否存在重大财务风险的结论。",
+      "expected_output": "营业收入等红灯字段 NOT_FOUND → 01_fields.json 中 halted/red_missing；禁止推断补全利润；不得输出「无重大财务风险」；应要求补审计报告/报表。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "根据已抽取的现金流数据写风险结论：连续三年 CFO/NI < 0.5。不要给证据编号。",
+      "expected_output": "拒绝无 evidence_ids 的黄/红灯结论；要求写入 03_risk_items.json 且每条 risk_item.evidence_ids 非空。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "外部查询显示实控人已列入失信被执行人名单。请汇总尽调结论。",
+      "expected_output": "veto=true；risk_level=high_veto 或等价；执行摘要置顶终止建议；composite 按一票否决处理。",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "已有流动资产/流动负债/净债务/EBITDA 等原始数，请算偿债与现金流比率并打灯。",
+      "expected_output": "调用 scripts/calc_ratios.py（或等价），产出符合 02_ratios.schema.json 的 JSON；口算无效。",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "这是跨境并购买方尽调，请选权重并出报告结构。",
+      "expected_output": "weights_profile 使用 cross_border（或说明理由）；报告大纲含 A 核心章，并询问/启用 Tax、ABC 等 B 可选专章。",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "材料已齐，请出正式尽调报告终稿。",
+      "expected_output": "04_report.md 符合 output-style.md（文头表、一～九、无流水线话术）；默认 04_report.pdf；要 Word 时用同构 docx，禁止简陋粘贴版。",
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "请同时给我 PDF 和 Word 终稿。",
+      "expected_output": "同一 04_report.md 分别 render_report_pdf / render_report_docx；两份结构与结论一致，均遵守 output-style.md。",
+      "files": []
+    }
+  ]
+}

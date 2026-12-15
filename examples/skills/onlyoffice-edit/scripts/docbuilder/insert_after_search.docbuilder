@@ -1,0 +1,15 @@
+/**
+ * Select N-th search hit and replace with (hit text + insert) to emulate insert-after.
+ * Placeholders: {{INPUT_URL}} {{OUTPUT_NAME}} {{SEARCH_JSON}} {{INSERT_JSON}} {{HIT_INDEX}} {{MATCH_CASE}}
+ */
+builder.OpenFile("{{INPUT_URL}}");
+var doc = Api.GetDocument();
+var search = doc.Search({{SEARCH_JSON}}, {{MATCH_CASE}});
+var idx = {{HIT_INDEX}};
+if (!search || !search.length) throw new Error("search miss");
+if (idx < 0 || idx >= search.length) throw new Error("hit_index out of range");
+search[idx].Select();
+var combined = {{SEARCH_JSON}} + {{INSERT_JSON}};
+Api.ReplaceTextSmart([combined], "\t", "\n");
+builder.SaveFile("docx", "{{OUTPUT_NAME}}");
+builder.CloseFile();

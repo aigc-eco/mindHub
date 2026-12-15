@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "due-diligence/03_risk_items.schema.json",
+  "title": "DDRiskItems",
+  "type": "object",
+  "required": ["subject", "scored_at", "composite_score", "risk_level", "risk_items"],
+  "properties": {
+    "subject": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "credit_code": { "type": ["string", "null"] }
+      }
+    },
+    "scored_at": { "type": "string" },
+    "weights_profile": { "type": "string" },
+    "composite_score": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+    "risk_level": {
+      "type": "string",
+      "enum": ["low", "medium", "elevated", "high_veto", "halted"]
+    },
+    "veto": { "type": "boolean" },
+    "veto_reason": { "type": ["string", "null"] },
+    "dimension_scores": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "score": { "type": "number" },
+          "weight": { "type": "number" },
+          "conclusion": { "type": "string" }
+        }
+      }
+    },
+    "risk_items": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/risk_item" }
+    }
+  },
+  "$defs": {
+    "risk_item": {
+      "type": "object",
+      "required": ["id", "title", "dimension", "light", "evidence_ids"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "dimension": {
+          "type": "string",
+          "enum": [
+            "finance_profit",
+            "finance_solvency",
+            "finance_cash",
+            "finance_ops",
+            "commercial",
+            "legal",
+            "mgmt",
+            "sentiment",
+            "tax",
+            "it",
+            "esg",
+            "hr",
+            "abc",
+            "other"
+          ]
+        },
+        "light": { "type": "string", "enum": ["green", "yellow", "red"] },
+        "severity": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "likelihood": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "urgency": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "priority_score": { "type": ["number", "null"] },
+        "summary": { "type": "string" },
+        "recommendation": { "type": "string" },
+        "evidence_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "description": "Must be non-empty for yellow/red; green may cite supporting evidence"
+        },
+        "veto": { "type": "boolean" }
+      }
+    }
+  }
+}

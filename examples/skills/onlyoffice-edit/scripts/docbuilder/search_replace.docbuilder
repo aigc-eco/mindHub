@@ -1,0 +1,25 @@
+/**
+ * OnlyOffice Document Builder — replace the N-th search hit (0-based).
+ *
+ * Placeholders replaced by the host before submit:
+ *   {{INPUT_URL}}   downloadable source file URL
+ *   {{OUTPUT_NAME}} output file name, e.g. edited.docx
+ *   {{SEARCH}}      exact text to find (JSON-string escaped by host)
+ *   {{REPLACE}}     replacement text (JSON-string escaped by host)
+ *   {{HIT_INDEX}}   integer, default 0
+ *   {{MATCH_CASE}}  true|false
+ */
+builder.OpenFile("{{INPUT_URL}}");
+var doc = Api.GetDocument();
+var search = doc.Search({{SEARCH_JSON}}, {{MATCH_CASE}});
+var idx = {{HIT_INDEX}};
+if (!search || search.length === 0) {
+  throw new Error("search miss: no matches");
+}
+if (idx < 0 || idx >= search.length) {
+  throw new Error("hit_index out of range: " + idx + " / " + search.length);
+}
+search[idx].Select();
+Api.ReplaceTextSmart([{{REPLACE_JSON}}], "\t", "\n");
+builder.SaveFile("docx", "{{OUTPUT_NAME}}");
+builder.CloseFile();

@@ -1,0 +1,71 @@
+# Dimension weights for Orchestrator composite_score (sum ≈ 1.0).
+# Usage: pass --weights-profile <name> to scripts, or set weights_profile in 02/03 JSON.
+
+profiles:
+  default:
+    description: 通用国内股权/债权尽调
+    dimensions:
+      finance: 0.40
+      commercial: 0.20
+      legal_sentiment: 0.30
+      mgmt: 0.10
+    finance_sub:
+      profit: 0.30
+      solvency: 0.35
+      cash: 0.25
+      ops: 0.10
+
+  manufacturing:
+    description: 制造/重资产 — 抬高偿债与 ESG 相关（ESG 开专章时另计）
+    dimensions:
+      finance: 0.45
+      commercial: 0.15
+      legal_sentiment: 0.25
+      mgmt: 0.15
+    finance_sub:
+      profit: 0.25
+      solvency: 0.40
+      cash: 0.25
+      ops: 0.10
+
+  saas:
+    description: 软件/订阅 — 更看收入质量与客户集中度
+    dimensions:
+      finance: 0.35
+      commercial: 0.35
+      legal_sentiment: 0.20
+      mgmt: 0.10
+    finance_sub:
+      profit: 0.35
+      solvency: 0.20
+      cash: 0.35
+      ops: 0.10
+
+  cross_border:
+    description: 跨境买方 — 合规/制裁/ABC 权重更高
+    dimensions:
+      finance: 0.30
+      commercial: 0.20
+      legal_sentiment: 0.40
+      mgmt: 0.10
+    finance_sub:
+      profit: 0.30
+      solvency: 0.30
+      cash: 0.25
+      ops: 0.15
+
+# Ratio traffic-light thresholds (used by calc_ratios.py)
+ratio_lights:
+  current_ratio: { green_gt: 1.5, yellow_ge: 1.0 }
+  quick_ratio: { green_gt: 1.0, yellow_ge: 0.8 }
+  net_debt_ebitda: { green_lt: 2.0, yellow_le: 4.0 }
+  interest_coverage: { green_gt: 5.0, yellow_ge: 2.0 }
+  cfo_to_ni: { green_ge: 0.8, yellow_ge: 0.5 }
+  gross_margin: { green_ge: 0.25, yellow_ge: 0.15 }
+  asset_liability_ratio: { green_lt: 0.60, yellow_le: 0.75 }
+
+risk_level_bands:
+  low: { min: 80, max: 100 }
+  medium: { min: 60, max: 79 }
+  elevated: { min: 40, max: 59 }
+  high_veto: { max: 39 }

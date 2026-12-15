@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>WeKnora AI Bridge</title>
+</head>
+<body>
+<script>
+(function () {
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script')
+      s.src = src
+      s.onload = resolve
+      s.onerror = function () { reject(new Error('Failed to load ' + src)) }
+      document.head.appendChild(s)
+    })
+  }
+
+  // plugins.js must come from Document Server (same origin /onlyoffice proxy, or
+  // a dedicated public host). Never hardcode localhost — that breaks production.
+  function resolveDocServerOrigin() {
+    try {
+      if (document.referrer) {
+        var ref = new URL(document.referrer)
+        if (ref.pathname.indexOf('/onlyoffice/') === 0 || ref.pathname === '/onlyoffice') {
+          return ref.origin + '/onlyoffice'
+        }
+        return ref.origin
+      }
+    } catch (e) { /* fall through */ }
+    return window.location.origin + '/onlyoffice'
+  }
+
+  var dsOrigin = resolveDocServerOrigin()
+  loadScript(dsOrigin + '/sdkjs-plugins/v1/plugins.js')
+    .then(function () { return loadScript('scripts/code.js') })
+    .catch(function (err) { console.error('[weknora-oo-bridge]', err) })
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# 尽调 skill 脚本依赖（沙箱安装：pip/uv install -r requirements.txt）
+# ≥1.2 才有 Document.add_comment（批注）；与 onlyoffice-edit 对齐
+python-docx>=1.2.0,<2
+reportlab>=3.6.0,<5
+PyYAML>=6.0

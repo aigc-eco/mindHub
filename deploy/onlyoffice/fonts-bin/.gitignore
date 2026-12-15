@@ -1,0 +1,4 @@
+# Host-mounted OO fonts (not committed; large / licensed).
+# Drop .ttf / .otf / .ttc here → recreate onlyoffice container (no image rebuild).
+*
+!.gitignore

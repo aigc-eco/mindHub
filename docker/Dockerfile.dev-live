@@ -1,0 +1,64 @@
+# ============================================================================
+# Source-code-mounted development image for MindHub backend.
+#
+# USAGE:
+#   # Step 1: Build the Go-capable dev base image (one-time)
+#   docker build --target builder -t mindhub-dev-base:latest -f docker/Dockerfile.app .
+#
+#   # Step 2: Build this live-dev image
+#   docker build -f docker/Dockerfile.dev-live -t mindhub-app-dev-live:latest .
+#
+#   # Step 3: Start with source mounting
+#   docker compose -f docker-compose.dev.yml -f docker-compose.source.yml up -d app
+#
+#   # Step 4: After editing code, rebuild and restart inside the container:
+#   docker exec MindHub-app make build-prod GO_BUILD_TAGS=anydoc && docker compose -f docker-compose.dev.yml -f docker-compose.source.yml restart app
+#
+# Or use the dev-rebuild.sh helper script:
+#   ./docker/dev-rebuild.sh
+# ============================================================================
+
+# Stage 1: Go-capable builder with all modules cached.
+FROM mindhub-dev-base:latest AS dev-builder
+
+# Pre-warm: copy go.mod/go.sum first so module downloads are cached.
+COPY go.mod go.sum ./
+RUN go mod download 2>/dev/null || true
+
+# Copy entire source tree.
+COPY . .
+
+# Stage 2: keep Go toolchain — source code is mounted at runtime.
+FROM dev-builder AS dev-live
+
+# Install dev utilities
+RUN apk add --no-cache inotify-tools curl
+
+# The binary will be built at startup by the entrypoint.
+# Source code is mounted from the host at /app (overwriting COPY'd sources).
+# Go module cache is preserved in the image layers.
+
+WORKDIR /app
+
+# Expose the MindHub app port
+EXPOSE 8080
+
+# Entrypoint: rebuild binary on start (uses warm Go build cache),
+# then run it. Send SIGHUP to trigger a graceful restart after rebuild.
+COPY <<'ENTRYPOINT' /usr/local/bin/docker-entrypoint-dev.sh
+#!/bin/sh
+set -e
+
+echo "[dev-live] Building MindHub binary..."
+make build-prod GO_BUILD_TAGS=anydoc
+echo "[dev-live] Build complete. Starting MindHub..."
+
+# Trap SIGHUP to restart after rebuild
+trap 'echo "[dev-live] Received SIGHUP, restarting..."; exec /usr/local/bin/docker-entrypoint-dev.sh' HUP
+
+exec ./MindHub
+ENTRYPOINT
+
+RUN chmod +x /usr/local/bin/docker-entrypoint-dev.sh
+
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint-dev.sh"]

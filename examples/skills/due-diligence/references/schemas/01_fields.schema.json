@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "due-diligence/01_fields.schema.json",
+  "title": "DDFields",
+  "type": "object",
+  "required": ["subject", "extracted_at", "fields"],
+  "properties": {
+    "subject": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "credit_code": { "type": ["string", "null"] }
+      }
+    },
+    "extracted_at": { "type": "string", "description": "ISO-8601 timestamp" },
+    "fields": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/field" }
+    },
+    "red_missing": {
+      "type": "array",
+      "description": "Field keys with miss_impact=red and NOT_FOUND",
+      "items": { "type": "string" }
+    },
+    "halted": {
+      "type": "boolean",
+      "description": "True if red-missing requires stopping analysis branch"
+    },
+    "halt_reason": { "type": ["string", "null"] }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "required": ["evidence_id"],
+      "properties": {
+        "evidence_id": { "type": "string" },
+        "file": { "type": ["string", "null"] },
+        "page": { "type": ["integer", "string", "null"] },
+        "locator": { "type": ["string", "null"], "description": "row/note/section" },
+        "queried_at": { "type": ["string", "null"] },
+        "source_type": {
+          "type": "string",
+          "enum": ["file", "api", "external", "user"]
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "required": ["key", "label", "status"],
+      "properties": {
+        "key": { "type": "string" },
+        "label": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["finance", "corp", "equity", "biz", "legal", "mgmt", "sentiment"]
+        },
+        "value": {},
+        "unit": { "type": ["string", "null"] },
+        "period": { "type": ["string", "null"], "description": "e.g. 2021-2025" },
+        "status": {
+          "type": "string",
+          "enum": ["ok", "NOT_FOUND", "NOT_QUERIED", "partial"]
+        },
+        "miss_impact": {
+          "type": "string",
+          "enum": ["red", "yellow", "none"]
+        },
+        "required": { "type": "boolean" },
+        "evidence": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+# ============================================================================
+# Development-only incremental build for WeKnora frontend.
+#
+# ONE-TIME SETUP:
+#   docker build -f frontend/Dockerfile.dev-base -t mindhub-ui-dev-base:latest frontend/
+#
+# THEN EVERY CODE CHANGE:
+#   docker build -f frontend/Dockerfile.dev -t hehe/mindhub-ui:dev frontend/
+#   docker compose stop frontend && docker compose up -d frontend
+# ============================================================================
+
+# Stage 1: incremental Vite build from cached node_modules base.
+FROM mindhub-ui-dev-base:latest AS dev-builder
+
+# Source-only copy — node_modules already exists in the base.
+COPY . .
+
+ARG VITE_FRONTEND_COMMIT=dev
+ENV VITE_FRONTEND_COMMIT=${VITE_FRONTEND_COMMIT}
+ARG VITE_APP_NAME=智枢
+ENV VITE_APP_NAME=${VITE_APP_NAME}
+RUN npm run build
+
+# Stage 2: overlay new dist onto the existing nginx runtime image.
+FROM hehe/mindhub-ui:latest
+COPY --from=dev-builder /frontend/dist /usr/share/nginx/html
+# Keep nginx template + entrypoint in sync with local sources (OO proxy, CORS, etc.)
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+COPY docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh

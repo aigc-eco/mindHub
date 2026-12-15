@@ -1,0 +1,25 @@
+# Fast local builds: use mindhub-dev-base / mindhub-ui-dev-base (Dockerfile.dev).
+# Do NOT use Dockerfile.app here — that re-downloads Go modules and is slow.
+#
+# Stack: docker-compose.yml + onlyoffice + this file
+services:
+  app:
+    image: hehe/mindhub-app:dev
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dev
+      args:
+        - VERSION_ARG=${VERSION_ARG:-dev}
+        - COMMIT_ID_ARG=${COMMIT_ID_ARG:-unknown}
+        - BUILD_TIME_ARG=${BUILD_TIME_ARG:-unknown}
+        - GO_VERSION_ARG=${GO_VERSION_ARG:-unknown}
+
+  frontend:
+    image: hehe/mindhub-ui:dev
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+      args:
+        VITE_FRONTEND_COMMIT: ${VITE_FRONTEND_COMMIT:-dev}
+        NPM_REGISTRY: ${NPM_REGISTRY:-}
+        NODE_MAX_OLD_SPACE_SIZE: ${NODE_MAX_OLD_SPACE_SIZE:-4096}

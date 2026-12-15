@@ -1,0 +1,13 @@
+/**
+ * OnlyOffice Document Builder — SearchAndReplace all occurrences.
+ * Placeholders: {{INPUT_URL}} {{OUTPUT_NAME}} {{SEARCH_JSON}} {{REPLACE_JSON}} {{MATCH_CASE}}
+ */
+builder.OpenFile("{{INPUT_URL}}");
+var doc = Api.GetDocument();
+doc.SearchAndReplace({
+  searchString: {{SEARCH_JSON}},
+  replaceString: {{REPLACE_JSON}},
+  matchCase: {{MATCH_CASE}}
+});
+builder.SaveFile("docx", "{{OUTPUT_NAME}}");
+builder.CloseFile();

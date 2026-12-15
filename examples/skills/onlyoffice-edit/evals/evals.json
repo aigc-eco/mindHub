@@ -1,0 +1,23 @@
+{
+  "skill_name": "onlyoffice-edit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "写一份半导体行业调研报告，输出必须是正规 docx。",
+      "expected_output": "本 skill 写 md 后跑 scripts/render_gbt_docx.py --style none；禁止自写简易 render；禁止 Document Builder 试探排版。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "右侧文档选中：「本协议自双方签字之日起生效。」润色后写回。",
+      "expected_output": "scripts/replace_selection.py 写到 output。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "把第一处「交付周期为 30 天」改成「45 天」。",
+      "expected_output": "replace_selection.py --index 0；不够再用 docbuilder 模板。",
+      "files": []
+    }
+  ]
+}
