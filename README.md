@@ -10,6 +10,10 @@
   <img alt="Vue" src="https://img.shields.io/badge/Vue-3-4FC08D?style=flat-square&labelColor=101f38&logo=vue.js&logoColor=white">
 </p>
 
+<p align="center">
+  <a href="README.md">English</a> | <a href="README_CN.md">中文</a>
+</p>
+
 ---
 
 ## Preview
